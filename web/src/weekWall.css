@@ -39,7 +39,9 @@
 .week-tasks .chore-card .chore-check{width:24px;height:24px;background:var(--card);border:0}
 .week-tasks .chore-card .chore-check.done{background:var(--success)}
 .week-tasks .chore-card .chore-check.pending{background:var(--accent-soft)}
-.week-tasks .chore-col-head{grid-template-columns:auto minmax(0,1fr) auto;gap:2px 7px}
+.week-tasks .chore-col-head{grid-template-columns:auto minmax(54px,1fr) minmax(0,auto);gap:2px 4px}
 .week-tasks .chore-col-name{grid-column:2/-1;font:500 1.12rem Georgia,serif}
 .week-tasks .chore-col-spend{color:inherit}
-.week-tasks .chore-col-pts,.week-tasks .chore-col-spend{border-radius:14px;background:color-mix(in srgb,var(--person-color) 22%,var(--card));text-align:center;padding:3px 6px}
+.week-tasks .chore-col-pts,.week-tasks .chore-col-spend{border-radius:14px;background:color-mix(in srgb,var(--person-color) 22%,var(--card));text-align:center;padding:3px;font-size:.75rem}
+.week-events-choice{display:flex;align-items:center;gap:10px;min-height:48px}
+.week-events-choice input{width:20px;height:20px}

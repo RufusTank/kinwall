@@ -43,6 +43,7 @@ export type DeviceAppearance = Partial<Pick<Appearance, 'themeMode' | 'textScale
   nowNext?: boolean // Now / Next card on the calendar; absent = on
   keepAwake?: boolean // keep the screen on while Kinwall is showing; absent = on for wall screens and kids' devices, off for parent devices
   idleReset?: boolean // back to the calendar after 2 idle minutes; absent = on for wall screens and kids' devices, off for parent devices
+  hideWallEvents?: boolean
   weekWall?: boolean // Per-display opt-in. Never synchronized to the household.
   wallScreen?: boolean // act as a wall screen (Night screen at night, the two defaults above); paired displays always do
   cast?: boolean // a Cast smart display, e.g. a Nest Hub (cast.ts): from ?screen=cast / ?screen=normal; absent = its user agent says (readDeviceAppearance fills it in)

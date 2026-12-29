@@ -742,7 +742,7 @@ export default function Chores({ embedded = false }: { embedded?: boolean } = {}
                   <h3 className="chore-col-name" style={{ margin: 0 }}>{col.name}</h3>
                   <div className="chore-col-pts">{embedded ? done + ' / ' + required.length : col.id === '__anyone' ? t('{n} pts given out', { n: pointsGivenOut(list) }) : isToday ? t('{n} pts today', { n: pointsEarned(chores, col.id) }) : t('{n} pts', { n: pointsEarned(chores, col.id) })}</div>
                   {rewardsShown && col.id !== '__anyone' && 'balance' in col && (
-                    <a className="chore-col-spend" href={`#/rewards/${col.id}`} aria-label={t('{name} has {n} points to spend. See rewards', { name: col.name, n: col.balance })}>⭐ {t('{n} to spend', { n: col.balance })}</a>
+                    <a className="chore-col-spend" href={`#/rewards/${col.id}`} aria-label={t('{name} has {n} points to spend. See rewards', { name: col.name, n: col.balance })}>⭐ {embedded ? col.balance : t('{n} to spend', { n: col.balance })}</a>
                   )}
                 </div>
                 {groups.map(group => {

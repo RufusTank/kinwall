@@ -321,7 +321,8 @@ export default function CalendarView({ place }: { place: 'home' | 'calendar' }) 
   // Notes turned off (Settings → Features): no note counts on event blocks either.
   const notesOn = settings.features.notes
   // Each event once (dedupeEvents: the same event synced from two calendars merges), then filtered.
-  const visibleEvents = useMemo(() => dedupeEvents(events).filter(shows).map(e => notesOn || !e.noteCount ? e : { ...e, noteCount: 0 }), [events, shows, notesOn])
+  const hideWallEvents = device.wallScreen && device.weekWall && device.hideWallEvents
+  const visibleEvents = useMemo(() => hideWallEvents ? [] : dedupeEvents(events).filter(shows).map(e => notesOn || !e.noteCount ? e : { ...e, noteCount: 0 }), [events, shows, notesOn, hideWallEvents])
 
   const warnTimes = useMemo(() => warningTimes(device.warnings, device.warningRepeat), [device.warnings, device.warningRepeat])
   // Today's instances for Now / Next and transition warnings, taken from whatever range is loaded
@@ -547,6 +548,11 @@ export default function CalendarView({ place }: { place: 'home' | 'calendar' }) 
               onClick={() => setDeviceAppearance({ ...device, weekWall: !device.weekWall })}>
               {t('Week and tasks')}
             </button>}
+            {wallOption && device.weekWall && <label className="week-events-choice">
+              <input type="checkbox" checked={!device.hideWallEvents}
+                onChange={e => setDeviceAppearance({ ...device, hideWallEvents: !e.target.checked })} />
+              {t('Show events on Home and Calendar')}
+            </label>}
             {(!wallOption || !device.weekWall) && <LayoutChips onLeave={() => setFilterOpen(false)} />}
           </>}
           {categories.length > 0 && <>
