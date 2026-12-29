@@ -443,7 +443,7 @@ export function ApprovalQueue({ onChanged = () => {}, only }: { onChanged?: () =
   )
 }
 
-export default function Chores() {
+export default function Chores({ embedded = false }: { embedded?: boolean } = {}) {
   const isPhone = useIsPhone()
   const { members, selectedMemberId, focusMemberId, focusShowsShared, settings, toast, reloadCore, refreshTick, parentDevice, meMemberId } = useApp()
   const dialog = useDialog()
@@ -494,7 +494,7 @@ export default function Chores() {
   const [countsLoaded, setCountsLoaded] = useState(false)
   const newestCounts = useMemo(latestOnly, [])
   const loadCounts = () => {
-    if (!settings.features.chores) return
+    if (embedded || !settings.features.chores) return
     newestCounts(api.getChoreCounts(from, to)).then(c => { setDateCounts(c); setCountsLoaded(true) }).catch(() => { /* keep known counts; never invent empty days after a failed load */ })
   }
   useEffect(loadCounts, [from, to, refreshTick, settings.features.chores])
@@ -635,6 +635,7 @@ export default function Chores() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
   useEffect(() => {
+    if (embedded) return // Home must never consume a chore deep link.
     const params = new URLSearchParams(location.hash.split('?')[1] || '')
     const id = params.get('done')
     if (!id || loading) return
@@ -673,6 +674,7 @@ export default function Chores() {
     <div className="content">
       {/* Scrolls the whole view as one, the day strip pinned (styles.css). */}
       <div className="chores-scroll">
+      {!embedded && <>
       <div className="chores-header">
         {/* The date and the buttons share a row (a phone: short date and short words, wrapping
             when they don't fit). Off a phone the leaderboard takes the next row. */}
@@ -719,6 +721,7 @@ export default function Chores() {
         <PickField id="chore-category-filter" label={t('Chore category')} none={t('All chores')} value={[category]} onChange={values => setCategory(values[0] ?? '')}
           options={[{ value: '', label: t('All chores') }, ...categoryOptions.map(value => ({ value, label: value }))]} />
       </div>}
+      </>}
       {error ? (
         <div className="state-card">{t("Couldn't load chores.")}</div>
       ) : !loading && !chores.some(inCategory) ? (
@@ -733,11 +736,11 @@ export default function Chores() {
             const done = required.filter(c => c.completed || c.goalProgress?.full).length
             const pct = required.length ? done / required.length : 0
             return (
-              <div key={col.id} className="chore-column">
+              <div key={col.id} className="chore-column" style={{ '--person-color': col.color } as React.CSSProperties}>
                 <div className="chore-col-head">
                   <ProgressRing pct={pct} m={col} label={t('{name}: {done} of {total} done', { name: col.name, done, total: required.length })} />
                   <h3 className="chore-col-name" style={{ margin: 0 }}>{col.name}</h3>
-                  <div className="chore-col-pts">{col.id === '__anyone' ? t('{n} pts given out', { n: pointsGivenOut(list) }) : isToday ? t('{n} pts today', { n: pointsEarned(chores, col.id) }) : t('{n} pts', { n: pointsEarned(chores, col.id) })}</div>
+                  <div className="chore-col-pts">{embedded ? done + ' / ' + required.length : col.id === '__anyone' ? t('{n} pts given out', { n: pointsGivenOut(list) }) : isToday ? t('{n} pts today', { n: pointsEarned(chores, col.id) }) : t('{n} pts', { n: pointsEarned(chores, col.id) })}</div>
                   {rewardsShown && col.id !== '__anyone' && 'balance' in col && (
                     <a className="chore-col-spend" href={`#/rewards/${col.id}`} aria-label={t('{name} has {n} points to spend. See rewards', { name: col.name, n: col.balance })}>⭐ {t('{n} to spend', { n: col.balance })}</a>
                   )}
@@ -786,7 +789,7 @@ export default function Chores() {
         <SchoolworkEditor work={schoolwork} onClose={() => { setSchoolwork(null); load() }} />
       </Suspense>}
 
-      {parentDevice && <button className="fab" onClick={() => setEditChore('new')} aria-label={t('Add chore')}><PlusIcon /></button>}
+      {!embedded && parentDevice && <button className="fab" onClick={() => setEditChore('new')} aria-label={t('Add chore')}><PlusIcon /></button>}
 
       {suggestFor === 'who' && (
         <Sheet title={t('Who has an idea?')} onClose={() => setSuggestFor(null)}>

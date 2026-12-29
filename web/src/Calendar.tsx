@@ -17,7 +17,7 @@ import { SHORT_LANDSCAPE, SHORT_TABLET, useIsPhone, useMediaQuery, useScreenK } 
 import { castScale } from './cast.ts'
 import { announce, filterSortLabel, LoadError, pressable, Segmented, useRovingGrid } from './a11y.tsx'
 import { useDialog } from './dialog.tsx'
-import { effectiveDensity, useDeviceAppearance } from './useTheme.ts'
+import { effectiveDensity, useDeviceAppearance, setDeviceAppearance } from './useTheme.ts'
 import { NowNextCard, TransitionWarnings } from './NowNext.tsx'
 import { warningTimes } from './transitions.ts'
 import NotesThread, { Linkified } from './NotesThread.tsx'
@@ -43,6 +43,8 @@ import { onDayChange, onMinute, rollToToday } from './minuteTick.ts'
 import { DAY, LONG_DAY, formatDate, intlLocale, t, tc, tm, tn } from './i18n.ts'
 import { InlineFaces, ChipFace } from './Face'
 
+import './weekWall.css'
+const WallTasks = lazy(() => import('./Chores.tsx'))
 const WeeklyPlanner = lazy(() => import('./WeeklyPlanner.tsx'))
 
 const PHONE_WEEK_DAYS = 3
@@ -127,6 +129,8 @@ export default function CalendarView({ place }: { place: 'home' | 'calendar' }) 
   const viewMode: ViewMode = ((v: ViewMode) => v === 'newscast' && !newscastOn ? 'board' : v)(locked ? device.lockView! : chosenView)
   // Board and Newscast are for reading: no paging, hidden events or category filter (the Board can add one).
   const calendarish = isCalendarView(viewMode)
+  const wallOption = home && device.wallScreen && !locked && !isPhone && !parentDevice && !meMemberId && settings.features.chores
+  const splitWeek = wallOption && device.weekWall && viewMode === 'board'
   // Picked in the switcher: a calendar view is what Calendar opens next time on this device.
   const pickView = (v: ViewMode) => { if (isCalendarView(v)) rememberCalendarView(v); setViewMode(v); setDayFrom(null) }
   // Calendar's view switch fits inline on a phone at most text sizes; at big text (or a 320px
@@ -171,7 +175,7 @@ export default function CalendarView({ place }: { place: 'home' | 'calendar' }) 
   }, [anchor, settings.weekStart, isPhone])
 
   const range = useMemo(() => {
-    if (viewMode === 'week') return { from: weekDays[0], to: addDays(weekDays[weekDays.length - 1], 1) }
+    if (viewMode === 'week' || splitWeek) return { from: weekDays[0], to: addDays(weekDays[weekDays.length - 1], 1) }
     // anchor is "now" after Today/initial load - start at midnight so today's earlier events show.
     // Home needs just today (Now / Next, transition warnings): the Board loads its own.
     if (viewMode === 'day' || home) return { from: startOfDay(anchor), to: addDays(startOfDay(anchor), 1) }
@@ -181,7 +185,7 @@ export default function CalendarView({ place }: { place: 'home' | 'calendar' }) 
       return { from, to }
     }
     return { from: startOfDay(anchor), to: addDays(startOfDay(anchor), 30) } // schedule: rolling 30-day agenda
-  }, [viewMode, anchor, settings.weekStart, weekDays, home])
+  }, [viewMode, anchor, settings.weekStart, weekDays, home, splitWeek])
 
   // Show hidden (parents' devices): hidden and filtered-out events too, faded and marked, so they can be shown again.
   const [showHiddenPicked, setShowHidden] = useState(false)
@@ -539,7 +543,11 @@ export default function CalendarView({ place }: { place: 'home' | 'calendar' }) 
           </>}>
           {home && !locked && <>
             <h3 className="scheme-group-title">{t('Layout on this screen')}</h3>
-            <LayoutChips onLeave={() => setFilterOpen(false)} />
+            {wallOption && <button type="button" className={device.weekWall ? 'btn btn-primary' : 'btn btn-secondary'} aria-pressed={!!device.weekWall}
+              onClick={() => setDeviceAppearance({ ...device, weekWall: !device.weekWall })}>
+              {t('Week and tasks')}
+            </button>}
+            {(!wallOption || !device.weekWall) && <LayoutChips onLeave={() => setFilterOpen(false)} />}
           </>}
           {categories.length > 0 && <>
             {home && !locked && <h3 className="scheme-group-title sheet-group-gap">{t('Categories')}</h3>}
@@ -573,7 +581,37 @@ export default function CalendarView({ place }: { place: 'home' | 'calendar' }) 
         aria-labelledby={tabsShown ? `${home ? 'homeview' : 'calview'}-${viewMode}` : undefined} aria-label={tabsShown ? undefined : t('{view} view', { view: viewLabel(viewMode, isPhone) })}>
         {/* Keyed by view + period so each change re-mounts and plays the slide/fade in. */}
         <div key={calendarish ? `${viewMode}:${dateKey(range.from)}` : viewMode} className={`view-anim ${slideDir === 1 ? 'from-right' : slideDir === -1 ? 'from-left' : ''}`}>
-        {viewMode === 'board' ? (
+        {splitWeek ? (
+          <div className="week-panes">
+            <section className="week-panel">
+              <div className="week-caption">
+                <a href="#/calendar/week">{t('Calendar')}</a>
+                <button type="button" aria-label={t('Previous week')} onClick={() => setAnchor(a => addDays(a,-7))}>‹</button>
+                <button type="button" onClick={() => setAnchor(new Date())}>{t('Today')}</button>
+                <button type="button" aria-label={t('Next week')} onClick={() => setAnchor(a => addDays(a,7))}>›</button>
+              </div>
+              {error ? <button type="button" className="btn" onClick={() => setRetry(n => n + 1)}>{t('Retry')}</button> :
+              <div className="week-cells" aria-busy={loading}>
+                {weekDays.map(day => {
+                  const key = dateKey(day)
+                  const rows = visibleEvents.filter(e => !e.hidden && (e.allDay ? isAllDayOnDate(e,key) : isTimedOnDate(e,key,tz)))
+                  return <section key={key} aria-current={key === zonedDayKey(new Date().toISOString(),tz) ? 'date' : undefined}>
+                    <h3>{day.toLocaleDateString(undefined,{ weekday:'short' })} <b>{day.getDate()}</b></h3>
+                    {!rows.length && !loading && <small>{t('No events')}</small>}
+                    {rows.map(e => <button key={e.id + e.start} type="button" onClick={() => setDetail(e)} style={{ borderInlineStartColor:e.color }}>
+                      {!e.allDay && <small>{eventTimeOnDate(e,key,tz)}</small>}{e.title}
+                    </button>)}
+                  </section>
+                })}
+                <button type="button" className="week-next" onClick={() => setAnchor(a => addDays(a,7))}>{t('Next week')}<small>{format(addDays(weekDays[0],7),'MMM d')} – {format(addDays(weekDays[6],7),'MMM d')}</small></button>
+              </div>}
+            </section>
+            <section className="week-panel week-tasks">
+              <div className="week-caption"><a href="#/chores">{t("Today's tasks")} ›</a></div>
+              <Suspense fallback={<div aria-busy="true" />}><WallTasks embedded /></Suspense>
+            </section>
+          </div>
+        ) : viewMode === 'board' ? (
           <Board show={shows} onTap={setDetail} chipHost={chipHost} />
         ) : viewMode === 'newscast' ? (
           <NewscastView />

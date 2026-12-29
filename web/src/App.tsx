@@ -1,3 +1,4 @@
+import { wallOrder } from './weekWall.ts'
 import { openJournal } from './pageNavigation.ts'
 import { holdAwake } from './wakeLock.ts'
 import { Suspense, lazy, Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -171,7 +172,11 @@ function Nav({ tab, mode, items, toApprove = 0, rewardRequests = 0 }: { tab: str
     return () => observer.disconnect()
   }, [mode, itemKeys])
   // A cast screen (a Nest Hub, 600px tall) too: its rail buttons are drawn big, so seven fit, the rest under More.
-  const cast = !!useDeviceAppearance().cast
+  const appearance = useDeviceAppearance()
+  const cast = !!appearance.cast
+  const weekWall = appearance.weekWall && appearance.wallScreen && mode !== 'bottom'
+  const sorted = weekWall ? wallOrder(items) : null
+  if (sorted) items = sorted.items
   const shortRail = useMediaQuery('(max-height: 500px) and (orientation: landscape)') || cast
   // Parent devices: what's waiting for an OK, each thing on one badge (navBadgeCount).
   const count = (key: string) => navBadgeCount(key, items.map(i => i.key), toApprove, rewardRequests)
@@ -180,7 +185,7 @@ function Nav({ tab, mode, items, toApprove = 0, rewardRequests = 0 }: { tab: str
     : null
   const badge = (key: string) => badgeFor(count(key))
   const bottom = mode === 'bottom'
-  const max = bottom ? MAX_TABS : Math.min(railLimit, shortRail ? MAX_SHORT_RAIL : Infinity)
+  const max = bottom ? MAX_TABS : Math.min(railLimit, shortRail ? MAX_SHORT_RAIL : Infinity, sorted?.limit ?? Infinity)
   const overflow = items.length > max
   const shown = overflow ? items.slice(0, max - 1) : items
   const rest = overflow ? items.slice(max - 1) : []
@@ -193,7 +198,7 @@ function Nav({ tab, mode, items, toApprove = 0, rewardRequests = 0 }: { tab: str
         <div className="nav-rail-btn"><MoreIcon /><span>{t('More')}</span></div>
       </div>}
       {shown.map(item => (
-        <a key={item.key} href={item.href} onClick={item.key === 'journal' ? openJournal : undefined} className={`${btn} ${tab === item.key ? 'active' : ''}`} aria-current={tab === item.key ? 'page' : undefined}><item.Icon />{bottom ? ` ${tm(item.label)}` : <span>{tm(item.label)}</span>}{badge(item.key)}</a>
+        <a key={item.key} href={item.href} onClick={item.key === 'journal' ? openJournal : undefined} className={`${btn} ${tab === item.key ? 'active' : ''}`} aria-current={tab === item.key ? 'page' : undefined}><item.Icon />{bottom ? ` ${tm(item.label)}` : <span>{weekWall && item.key === 'chores' ? t('Tasks') : tm(item.label)}</span>}{badge(item.key)}</a>
       ))}
       {overflow && (
         <button className={`${btn} ${inRest ? 'active' : ''}`} aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore(true)}
@@ -1489,7 +1494,7 @@ function AppRoutes({ urlKey }: { urlKey: string | null }) {
       reloadCore: () => setManualTick(t => t + 1),
       toast: (msg, persist = false, action) => setToastMsg({ msg, persist, action }),
     }}>
-      <div key={shownLang} className={`app-shell ${navMode !== 'bottom' ? `app-shell-rail app-shell-rail-${navMode}` : ''}`}>
+      <div key={shownLang} className={`app-shell ${device.wallScreen && device.weekWall ? 'week-wall' : ''} ${navMode !== 'bottom' ? `app-shell-rail app-shell-rail-${navMode}` : ''}`}>
         {/* A button, not href="#main": the hash is the router. */}
         <button className="skip-link" onClick={() => document.getElementById('main')?.focus()}>{t('Skip to content')}</button>
         {navMode === 'left' && <Nav tab={navTab} mode={navMode} items={nav} toApprove={toApprove} rewardRequests={rewardRequests} />}
