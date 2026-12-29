@@ -79,6 +79,7 @@ export default function Meals() {
       // A link shared from another app: #/recipes/import?url=…
       if (location.hash.startsWith('#/recipes/import')) { setView('recipes'); setImporting({ url: query.get('url') ?? '' }); history.replaceState(history.state, '', '#/meals'); return }
       if (!location.hash.startsWith('#/meals')) return
+      if (query.get('view') === 'recipes') setView('recipes')
       const date = query.get('date')
       if (date && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date))) setAnchor(date)
       if (query.get('meal')) { setPendingMeal(query.get('meal')); setPendingOrders(query.get('orders') === '1'); setView('week') }

@@ -10,7 +10,7 @@ import { dayStartDue } from './medications.ts'
 import { AppContext, useApp, type ToastAction } from './AppContext.tsx'
 import type { Category, Member, Settings } from './types.ts'
 import { rewardsOn, trackerKinds } from './types.ts'
-import { BookIcon, CalendarIcon, MoreIcon, BrushIcon, HomeIcon, ChoreIcon, CloudOffIcon, GiftIcon, ListIcon, MealIcon, MoonIcon, PersonIcon, SettingsIcon, TicketIcon, WrenchIcon, SchoolIcon } from './icons.tsx'
+import { ImagesIcon, BookIcon, CalendarIcon, MoreIcon, BrushIcon, HomeIcon, ChoreIcon, CloudOffIcon, GiftIcon, ListIcon, MealIcon, MoonIcon, PersonIcon, SettingsIcon, TicketIcon, WrenchIcon, SchoolIcon } from './icons.tsx'
 import CalendarView from './Calendar.tsx'
 import Chores from './Chores.tsx'
 import Contacts from './Contacts.tsx'
@@ -1010,6 +1010,18 @@ function Header({ settings, members, selectedMemberId, isAdmin, wall }: {
   const [now, setNow] = useState(new Date())
   useEffect(() => onMinute(() => setNow(new Date())), [])
   const device = useDeviceAppearance()
+  const [conditions, setConditions] = useState('')
+  useEffect(() => {
+    if (!wall || !device.weekWall) return
+    let active = true
+    const load = () => api.getBoard(7).then(b => {
+      const now = b.weather?.now
+      if (active) setConditions(now ? now.emoji + ' ' + now.temp + '°' : '')
+    }).catch(() => { if (active) setConditions('') })
+    void load()
+    const timer = setInterval(load, 900000)
+    return () => { active = false; clearInterval(timer) }
+  }, [wall, device.weekWall])
   const clockTz = clockTimeZone(settings.timezone, device)
   const { time: timeStr, date: dateStr } = useMemo(() => clockStrings(now, clockTz), [now, clockTz])
 
@@ -1045,6 +1057,7 @@ function Header({ settings, members, selectedMemberId, isAdmin, wall }: {
         <div className="clock-row">
           <div className="clock">{timeStr}</div>
           <div className="date-text">{dateStr}</div>
+          {wall && device.weekWall && conditions && <span>{conditions}</span>}
         </div>
       </div>
       <div className="header-right">
@@ -1483,6 +1496,10 @@ function AppRoutes({ urlKey }: { urlKey: string | null }) {
   }
 
   const nav = navItems(settings, members.find(m => m.id === meMemberId), !!pluginsOn, lockView, !parentDevice && !!meMemberId)
+  if (wall && device.weekWall && device.wallScreen && !lockView) {
+    if (nav.some(item => item.key === 'meals')) nav.push({ key: 'recipes', label: msg('Recipes'), Icon: BookIcon, href: '#/meals?view=recipes' })
+    if (nav.some(item => item.key === 'activities') && shownActivities(settings).some(a => a.key === 'photos')) nav.push({ key: 'photos', label: msg('Photos'), Icon: ImagesIcon, href: '#/activities/photos' })
+  }
   // "Me" is lit on their own profile only, not while looking at someone else's.
   const navTab = (section === 'profile' || section === 'journal') && sub !== meMemberId ? '' : section === 'medications' || section === 'insights' ? '' : section
   return (

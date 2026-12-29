@@ -27,3 +27,19 @@
 .week-tasks .chore-pts:not(.chore-activity):not(.chore-activity-progress){font-size:.7rem}
 @media(orientation:portrait),(max-width:900px){.week-panes{grid-template-columns:1fr;grid-template-rows:42% 58%;gap:6px;padding-bottom:14px}}
 @media(max-height:510px){.week-panes{overflow:auto;grid-auto-rows:minmax(450px,1fr)}}
+
+:root[data-view="board"] .week-wall .header .family-name-big{display:none}
+:root[data-view="board"] .week-wall .header .clock-row{visibility:visible;align-items:baseline;flex-wrap:wrap}
+.week-wall .header .clock-row .date-text{order:-1;font:500 clamp(18px,2.1vw,32px) Georgia,serif;color:inherit}
+.week-wall .header .clock-row .clock{font:500 clamp(17px,1.8vw,28px) Georgia,serif}
+.week-wall .nav-rail-btn.active{border-radius:14px;background:var(--card-soft)}
+.week-wall .chore-emoji:empty{display:none}
+.week-tasks .chore-card .chore-title{font-size:.91rem;line-height:1.2}
+.week-tasks .chore-card .chore-title+.chore-pts:not(:has(a,button)){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.week-tasks .chore-card .chore-check{width:24px;height:24px;background:var(--card);border:0}
+.week-tasks .chore-card .chore-check.done{background:var(--success)}
+.week-tasks .chore-card .chore-check.pending{background:var(--accent-soft)}
+.week-tasks .chore-col-head{grid-template-columns:auto minmax(0,1fr) auto;gap:2px 7px}
+.week-tasks .chore-col-name{grid-column:2/-1;font:500 1.12rem Georgia,serif}
+.week-tasks .chore-col-spend{color:inherit}
+.week-tasks .chore-col-pts,.week-tasks .chore-col-spend{border-radius:14px;background:color-mix(in srgb,var(--person-color) 22%,var(--card));text-align:center;padding:3px 6px}

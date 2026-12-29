@@ -482,8 +482,8 @@ export default function CalendarView({ place }: { place: 'home' | 'calendar' }) 
           {viewMode === 'board' && !isPhone && <div className="board-chips" ref={setChipHost} />}
           <div className="toolbar-end">
             {viewMode === 'board' && !locked && parentDevice && settings.features.announcements !== false && <AnnouncementsButton />}
-            {viewMode === 'board' && !locked && settings.features.polls !== false && <PollsButton />}
-            {viewMode === 'board' && !locked && settings.features.outings !== false && <OutingsButton />}
+            {!splitWeek && viewMode === 'board' && !locked && settings.features.polls !== false && <PollsButton />}
+            {!splitWeek && viewMode === 'board' && !locked && settings.features.outings !== false && <OutingsButton />}
             {viewMode === 'board' && (
               <button className={`icon-btn filter-btn ${activeCategoryFilter.length ? 'active' : ''}`} onClick={() => setFilterOpen(true)} aria-haspopup="dialog"
                 aria-label={locked ? filterSortLabel(activeCategoryFilter.length)
